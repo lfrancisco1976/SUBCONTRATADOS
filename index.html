@@ -1,0 +1,1016 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Calendarização Visual AFV</title>
+
+  <!-- PWA -->
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#0f4c81" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="AFV Cal." />
+
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --border: #dce2ea;
+      --text: #1e293b;
+      --muted: #64748b;
+      --primary: #0f4c81;
+      --primary-hover: #0a365c;
+      --accent: #0f766e;
+      --today-bg: #eef6ff;
+      --today-border: #3b82f6;
+      --danger: #dc2626;
+      --radius: 10px;
+      --shadow: 0 2px 6px rgba(15, 23, 42, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+      line-height: 1.4;
+    }
+
+    header {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      box-shadow: var(--shadow);
+      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .title-group h1 {
+      font-size: 1.25rem;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .title-group p {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 7px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    .btn:hover {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    .btn-danger {
+      background: #fef2f2;
+      border-color: #fecaca;
+      color: var(--danger);
+    }
+
+    .btn-danger:hover {
+      background: #fee2e2;
+    }
+
+    .nav-bar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 16px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      box-shadow: var(--shadow);
+    }
+
+    .nav-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .week-label {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .calendar-wrapper {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow-x: auto;
+    }
+
+    .calendar-table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 780px;
+      table-layout: fixed;
+    }
+
+    .calendar-table th {
+      background: #f8fafc;
+      border-bottom: 2px solid var(--border);
+      border-right: 1px solid var(--border);
+      padding: 12px 10px;
+      text-align: left;
+      font-size: 0.9rem;
+    }
+
+    .calendar-table th:last-child,
+    .calendar-table td:last-child {
+      border-right: none;
+    }
+
+    .col-day-header {
+      width: 135px;
+      text-align: center !important;
+      color: var(--muted);
+    }
+
+    .vehicle-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .vehicle-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .vehicle-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+
+    .vehicle-plate {
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: #e2e8f0;
+      color: #0f172a;
+      padding: 2px 7px;
+      border-radius: 4px;
+      letter-spacing: 0.5px;
+    }
+
+    .calendar-table td {
+      border-bottom: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      vertical-align: top;
+      padding: 8px;
+    }
+
+    .day-cell {
+      background: #fcfdff;
+      text-align: center;
+      vertical-align: middle !important;
+      padding: 10px 6px !important;
+    }
+
+    tr.is-weekend td.day-cell {
+      background: #f1f5f9;
+    }
+
+    tr.is-weekend td.service-col {
+      background: #f8fafc;
+    }
+
+    tr.is-today td.day-cell {
+      background: var(--today-bg);
+      border-left: 4px solid var(--today-border);
+    }
+
+    tr.is-today td.day-cell .day-name,
+    tr.is-today td.day-cell .day-date {
+      color: var(--primary);
+    }
+
+    .day-name {
+      font-weight: 700;
+      font-size: 0.85rem;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .day-date {
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin-top: 3px;
+      color: var(--text);
+    }
+
+    .cell-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 92px;
+    }
+
+    /* Mesmo dia: limite a cheio nos 4 lados */
+    .service-card {
+      background: #ffffff;
+      border-top: 3px solid #cbd5e1;
+      border-right: 3px solid #cbd5e1;
+      border-bottom: 3px solid #cbd5e1;
+      border-left: 10px solid var(--primary);
+      border-radius: 8px;
+      padding: 8px 10px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.08);
+      cursor: pointer;
+      transition: background 0.12s ease, box-shadow 0.12s ease, transform 0.12s ease;
+    }
+
+    .service-card:hover {
+      background: #f1f5f9;
+      box-shadow: 0 4px 10px rgba(15, 23, 42, 0.12);
+      transform: translateY(-1px);
+    }
+
+    /* Multi-dia — dia de carga: limite inferior tracejado */
+    .service-card.is-load {
+      border-bottom: 3px dashed #64748b;
+    }
+
+    /* Multi-dia — dia de descarga: limite superior tracejado */
+    .service-card.is-unload {
+      border-top: 3px dashed #64748b;
+    }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 5px;
+      flex-wrap: wrap;
+    }
+
+    .seq-badge {
+      font-size: 0.7rem;
+      font-weight: 700;
+      background: #e2e8f0;
+      color: #1e293b;
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+
+    .span-badge {
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 6px;
+      border-radius: 4px;
+      text-transform: uppercase;
+    }
+
+    .span-same-day { background: #dcfce7; color: #166534; }
+    .span-start { background: #ffedd5; color: #9a3412; }
+    .span-end { background: #dbeafe; color: #1e40af; }
+
+    .card-route {
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: #0f172a;
+      margin-bottom: 3px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+
+    .arrow { color: var(--muted); font-weight: 400; }
+
+    .card-meta {
+      font-size: 0.75rem;
+      color: #475569;
+      display: grid;
+      gap: 2px;
+    }
+
+    .card-meta strong { color: #1e293b; }
+
+    .add-slot-btn {
+      margin-top: auto;
+      width: 100%;
+      background: transparent;
+      border: 1px dashed #cbd5e1;
+      color: #64748b;
+      border-radius: 6px;
+      padding: 4px;
+      font-size: 0.75rem;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .add-slot-btn:hover {
+      background: #f1f5f9;
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--surface);
+      border-radius: 12px;
+      width: 100%;
+      max-width: 500px;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.15);
+      overflow: hidden;
+    }
+
+    .modal-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .modal-header h2 { font-size: 1.05rem; color: var(--text); }
+
+    .modal-close {
+      background: none;
+      border: none;
+      font-size: 1.3rem;
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .modal-body {
+      padding: 16px 18px;
+      max-height: 70vh;
+      overflow-y: auto;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .form-group.full { grid-column: 1 / -1; }
+
+    .form-group label { font-size: 0.8rem; font-weight: 600; color: #334155; }
+
+    .form-group input,
+    .form-group select {
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.88rem;
+      outline: none;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(15, 76, 129, 0.15);
+    }
+
+    .modal-footer {
+      padding: 12px 18px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #f8fafc;
+    }
+
+    .vehicle-list-item {
+      display: grid;
+      grid-template-columns: 36px 1fr 120px 36px;
+      gap: 8px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    .vehicle-list-item input[type="color"] {
+      width: 34px;
+      height: 34px;
+      padding: 2px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .vehicle-list-item input[type="text"] {
+      padding: 7px 9px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.85rem;
+    }
+
+    .loading-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(255, 255, 255, 0.78);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      z-index: 1500;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--primary);
+    }
+
+    .loading-overlay.show { display: flex; }
+
+    .spinner {
+      width: 34px;
+      height: 34px;
+      border: 4px solid #cbd5e1;
+      border-top-color: var(--primary);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.2);
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.2s ease;
+      pointer-events: none;
+      z-index: 2000;
+    }
+
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (max-width: 640px) {
+      .form-grid { grid-template-columns: 1fr; }
+      .vehicle-list-item { grid-template-columns: 34px 1fr 90px 34px; }
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div class="title-group">
+      <h1>🚛 Calendarização Visual AFV</h1>
+      <p>Planeamento semanal ligado ao Google Sheets</p>
+    </div>
+    <div class="toolbar">
+      <button class="btn btn-primary" onclick="openServiceModal()">+ Novo Serviço</button>
+      <button class="btn" onclick="openVehiclesModal()">⚙️ Gerir Viaturas</button>
+      <button class="btn" onclick="fetchData(true)">🔄 Atualizar</button>
+    </div>
+  </header>
+
+  <div class="nav-bar">
+    <div class="nav-controls">
+      <button class="btn" onclick="shiftWeek(-1)">« Semana anterior</button>
+      <button class="btn btn-primary" onclick="goToday()">Hoje</button>
+      <button class="btn" onclick="shiftWeek(1)">Semana seguinte »</button>
+    </div>
+    <span class="week-label" id="weekRangeLabel"></span>
+  </div>
+
+  <div class="calendar-wrapper">
+    <table class="calendar-table" id="calendarTable"></table>
+  </div>
+
+  <!-- Modal Serviço -->
+  <div class="modal-backdrop" id="serviceModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="serviceModalTitle">Novo Serviço</h2>
+        <button class="modal-close" onclick="closeModal('serviceModal')">&times;</button>
+      </div>
+      <form id="serviceForm" onsubmit="saveService(event)">
+        <div class="modal-body">
+          <input type="hidden" id="srvId" />
+          <div class="form-grid">
+            <div class="form-group">
+              <label for="srvVehicle">Viatura</label>
+              <select id="srvVehicle" required></select>
+            </div>
+            <div class="form-group">
+              <label for="srvOrder">Ordem / Hora (opcional)</label>
+              <input type="text" id="srvOrder" placeholder="Ex: 08:00, 14:00 ou 1, 2" />
+            </div>
+            <div class="form-group">
+              <label for="srvLoadDate">Data Carga</label>
+              <input type="date" id="srvLoadDate" required />
+            </div>
+            <div class="form-group">
+              <label for="srvUnloadDate">Data Descarga</label>
+              <input type="date" id="srvUnloadDate" required />
+            </div>
+            <div class="form-group">
+              <label for="srvOrigin">Origem</label>
+              <input type="text" id="srvOrigin" placeholder="Ex: Cliente A" required />
+            </div>
+            <div class="form-group">
+              <label for="srvDest">Destino</label>
+              <input type="text" id="srvDest" placeholder="Ex: SISAV" required />
+            </div>
+            <div class="form-group full">
+              <label for="srvWaste">Resíduo</label>
+              <input type="text" id="srvWaste" placeholder="Ex: Lamas industriais / LER 150110*" required />
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <div>
+            <button type="button" class="btn btn-danger" id="btnDeleteService" style="display:none" onclick="deleteService()">Eliminar</button>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="btn" onclick="closeModal('serviceModal')">Cancelar</button>
+            <button type="submit" class="btn btn-primary">Guardar</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal Viaturas -->
+  <div class="modal-backdrop" id="vehiclesModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Gerir Viaturas AFV</h2>
+        <button class="modal-close" onclick="closeModal('vehiclesModal')">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div id="vehiclesList"></div>
+        <button type="button" class="btn" style="margin-top:8px; width:100%; justify-content:center;" onclick="addVehicleRow()">+ Adicionar Viatura</button>
+      </div>
+      <div class="modal-footer">
+        <span style="font-size:0.78rem; color:var(--muted);">Guardado no Google Sheets</span>
+        <div style="display:flex; gap:8px;">
+          <button type="button" class="btn" onclick="closeModal('vehiclesModal')">Cancelar</button>
+          <button type="button" class="btn btn-primary" onclick="saveVehicles()">Guardar Viaturas</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="loading-overlay" id="loadingOverlay">
+    <div class="spinner"></div>
+    <span id="loadingText">A sincronizar com Google Sheets...</span>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    // Substitui pelo URL da tua implementação Apps Script (/exec)
+    const API_URL = 'https://script.google.com/macros/s/AKfycbzCclrj7tX-ZPVk6js5cmwLy8CaSKEk2COxKMHmhG7FElhXc4yUPn1YUl37lXfg_Qtm/exec';
+    const DAYS_PT = ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado', 'Domingo'];
+
+    let state = { vehicles: [], services: [] };
+    let focusDate = new Date();
+    focusDate.setHours(0, 0, 0, 0);
+
+    function toISODate(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, '0');
+      const d = String(date.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatDatePT(iso) {
+      if (!iso) return '';
+      const [y, m, d] = iso.split('-');
+      return `${d}/${m}/${y}`;
+    }
+
+    function getMonday(date) {
+      const d = new Date(date);
+      d.setHours(0, 0, 0, 0);
+      const day = d.getDay();
+      const diff = day === 0 ? -6 : 1 - day;
+      d.setDate(d.getDate() + diff);
+      return d;
+    }
+
+    function setLoading(show, text = 'A sincronizar com Google Sheets...') {
+      document.getElementById('loadingText').textContent = text;
+      document.getElementById('loadingOverlay').classList.toggle('show', show);
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 2800);
+    }
+
+    async function fetchData(notify = false) {
+      setLoading(true, 'A carregar dados...');
+      try {
+        const res = await fetch(API_URL, { method: 'GET', cache: 'no-store' });
+        const json = await res.json();
+        if (!json.ok) throw new Error(json.error || 'Erro ao ler dados.');
+        state = json.data;
+        render();
+        if (notify) showToast('Dados atualizados.');
+      } catch (err) {
+        console.error(err);
+        showToast('Erro de ligação ao Google Sheets.');
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    async function postAction(payload, loadingMsg, successMsg) {
+      setLoading(true, loadingMsg);
+      try {
+        const res = await fetch(API_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+        if (!json.ok) throw new Error(json.error || 'Erro ao guardar.');
+        state = json.data;
+        render();
+        showToast(successMsg);
+        return true;
+      } catch (err) {
+        console.error(err);
+        showToast('Erro ao guardar no Google Sheets.');
+        return false;
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    function shiftWeek(weeks) {
+      focusDate.setDate(focusDate.getDate() + weeks * 7);
+      render();
+    }
+
+    function goToday() {
+      focusDate = new Date();
+      focusDate.setHours(0, 0, 0, 0);
+      render();
+    }
+
+    function sortItems(a, b) {
+      if (a.priority !== b.priority) return a.priority - b.priority;
+      const ordA = (a.s.order || '').toString().trim();
+      const ordB = (b.s.order || '').toString().trim();
+      if (ordA !== ordB) return ordA.localeCompare(ordB, 'pt', { numeric: true });
+      if (a.s.loadDate !== b.s.loadDate) return a.s.loadDate.localeCompare(b.s.loadDate);
+      return a.s.origin.localeCompare(b.s.origin, 'pt');
+    }
+
+    function renderCardHtml(s, v, idx, mode) {
+      const seqText = s.order ? `${escapeHtml(s.order)}` : `#${idx + 1}`;
+      let badgeHtml = '';
+      let cardClasses = 'service-card';
+
+      if (mode === 'same-day') {
+        badgeHtml = `<span class="span-badge span-same-day">Carga &amp; Descarga</span>`;
+      } else if (mode === 'load') {
+        badgeHtml = `<span class="span-badge span-start">Carga</span>`;
+        cardClasses += ' is-load';
+      } else if (mode === 'unload') {
+        badgeHtml = `<span class="span-badge span-end">Descarga</span>`;
+        cardClasses += ' is-unload';
+      }
+
+      return `
+        <div class="${cardClasses}" style="border-left-color:${v.color}" onclick="openServiceModal('${s.id}')">
+          <div class="card-top">
+            <span class="seq-badge">${seqText}</span>
+            ${badgeHtml}
+          </div>
+          <div class="card-route">
+            <span>${escapeHtml(s.origin)}</span>
+            <span class="arrow">→</span>
+            <span>${escapeHtml(s.destination)}</span>
+          </div>
+          <div class="card-meta">
+            <div><strong>Resíduo:</strong> ${escapeHtml(s.waste)}</div>
+            <div><strong>Carga:</strong> ${formatDatePT(s.loadDate)} | <strong>Desc.:</strong> ${formatDatePT(s.unloadDate)}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function render() {
+      const monday = getMonday(focusDate);
+      const weekDays = Array.from({ length: 7 }, (_, i) => {
+        const dt = new Date(monday);
+        dt.setDate(monday.getDate() + i);
+        return toISODate(dt);
+      });
+
+      const weekStart = weekDays[0];
+      const weekEnd = weekDays[6];
+      const todayISO = toISODate(new Date());
+
+      document.getElementById('weekRangeLabel').textContent = `${formatDatePT(weekStart)} — ${formatDatePT(weekEnd)}`;
+
+      const table = document.getElementById('calendarTable');
+      let html = '<thead><tr><th class="col-day-header">Dia</th>';
+
+      state.vehicles.forEach(v => {
+        html += `
+          <th>
+            <div class="vehicle-header">
+              <div class="vehicle-title">
+                <span class="vehicle-dot" style="background:${v.color}"></span>
+                <span>${escapeHtml(v.name)}</span>
+              </div>
+              <span class="vehicle-plate">${escapeHtml(v.plate || 'SEM MATRÍCULA')}</span>
+            </div>
+          </th>
+        `;
+      });
+
+      html += '</tr></thead><tbody>';
+
+      for (let i = 0; i < 7; i++) {
+        const dayISO = weekDays[i];
+        const isToday = dayISO === todayISO;
+        const isWeekend = i >= 5;
+
+        const rowClasses = [isToday ? 'is-today' : '', isWeekend ? 'is-weekend' : ''].filter(Boolean).join(' ');
+
+        html += `<tr class="${rowClasses}">`;
+        html += `
+          <td class="day-cell">
+            <div class="day-name">${DAYS_PT[i]}</div>
+            <div class="day-date">${formatDatePT(dayISO)}</div>
+          </td>
+        `;
+
+        state.vehicles.forEach(v => {
+          const items = [];
+
+          state.services
+            .filter(s => s.vehicleId === v.id)
+            .forEach(s => {
+              if (s.loadDate === s.unloadDate) {
+                if (s.loadDate === dayISO) items.push({ s, mode: 'same-day', priority: 1 });
+                return;
+              }
+              if (s.loadDate === dayISO) items.push({ s, mode: 'load', priority: 2 });
+              if (s.unloadDate === dayISO) items.push({ s, mode: 'unload', priority: 0 });
+            });
+
+          items.sort(sortItems);
+
+          html += `<td class="service-col"><div class="cell-stack">`;
+          items.forEach((item, idx) => {
+            html += renderCardHtml(item.s, v, idx, item.mode);
+          });
+          html += `<button class="add-slot-btn" onclick="openServiceModal(null, '${v.id}', '${dayISO}')">+ Adicionar serviço</button>`;
+          html += `</div></td>`;
+        });
+
+        html += '</tr>';
+      }
+
+      html += '</tbody>';
+      table.innerHTML = html;
+    }
+
+    function openServiceModal(serviceId = null, prefillVehicleId = null, prefillDate = null) {
+      const select = document.getElementById('srvVehicle');
+      select.innerHTML = state.vehicles
+        .map(v => `<option value="${v.id}">${escapeHtml(v.name)} (${escapeHtml(v.plate || 's/ matrícula')})</option>`)
+        .join('');
+
+      const delBtn = document.getElementById('btnDeleteService');
+      const title = document.getElementById('serviceModalTitle');
+
+      if (serviceId) {
+        const s = state.services.find(item => item.id === serviceId);
+        if (!s) return;
+        title.textContent = 'Editar Serviço';
+        document.getElementById('srvId').value = s.id;
+        document.getElementById('srvVehicle').value = s.vehicleId;
+        document.getElementById('srvOrder').value = s.order || '';
+        document.getElementById('srvLoadDate').value = s.loadDate;
+        document.getElementById('srvUnloadDate').value = s.unloadDate;
+        document.getElementById('srvOrigin').value = s.origin;
+        document.getElementById('srvDest').value = s.destination;
+        document.getElementById('srvWaste').value = s.waste;
+        delBtn.style.display = 'inline-flex';
+      } else {
+        title.textContent = 'Novo Serviço';
+        document.getElementById('serviceForm').reset();
+        document.getElementById('srvId').value = '';
+        if (prefillVehicleId) select.value = prefillVehicleId;
+        const baseDate = prefillDate || toISODate(focusDate);
+        document.getElementById('srvLoadDate').value = baseDate;
+        document.getElementById('srvUnloadDate').value = baseDate;
+        delBtn.style.display = 'none';
+      }
+
+      document.getElementById('serviceModal').classList.add('open');
+    }
+
+    async function saveService(e) {
+      e.preventDefault();
+      const id = document.getElementById('srvId').value;
+      const loadDate = document.getElementById('srvLoadDate').value;
+      const unloadDate = document.getElementById('srvUnloadDate').value;
+
+      if (unloadDate < loadDate) {
+        alert('A Data de Descarga não pode ser anterior à Data de Carga.');
+        return;
+      }
+
+      const service = {
+        id: id || 'srv_' + Date.now(),
+        vehicleId: document.getElementById('srvVehicle').value,
+        order: document.getElementById('srvOrder').value.trim(),
+        loadDate,
+        unloadDate,
+        origin: document.getElementById('srvOrigin').value.trim(),
+        destination: document.getElementById('srvDest').value.trim(),
+        waste: document.getElementById('srvWaste').value.trim()
+      };
+
+      const ok = await postAction(
+        { action: 'saveService', service },
+        'A guardar serviço...',
+        id ? 'Serviço atualizado.' : 'Serviço adicionado.'
+      );
+      if (ok) closeModal('serviceModal');
+    }
+
+    async function deleteService() {
+      const id = document.getElementById('srvId').value;
+      if (!id || !confirm('Eliminar este serviço?')) return;
+
+      const ok = await postAction(
+        { action: 'deleteService', id },
+        'A eliminar serviço...',
+        'Serviço eliminado.'
+      );
+      if (ok) closeModal('serviceModal');
+    }
+
+    let tempVehicles = [];
+
+    function openVehiclesModal() {
+      tempVehicles = JSON.parse(JSON.stringify(state.vehicles));
+      renderVehicleRows();
+      document.getElementById('vehiclesModal').classList.add('open');
+    }
+
+    function renderVehicleRows() {
+      const container = document.getElementById('vehiclesList');
+      container.innerHTML = tempVehicles.map((v, idx) => `
+        <div class="vehicle-list-item">
+          <input type="color" value="${v.color}" onchange="tempVehicles[${idx}].color = this.value" />
+          <input type="text" value="${escapeHtml(v.name)}" placeholder="Nome da viatura" onchange="tempVehicles[${idx}].name = this.value" />
+          <input type="text" value="${escapeHtml(v.plate)}" placeholder="Matrícula" onchange="tempVehicles[${idx}].plate = this.value" />
+          <button type="button" class="btn btn-danger" style="padding:6px 8px; justify-content:center;" onclick="removeVehicleRow(${idx})" title="Remover">&times;</button>
+        </div>
+      `).join('');
+    }
+
+    function addVehicleRow() {
+      const colors = ['#0f4c81', '#0f766e', '#b45309', '#6d28d9', '#be123c', '#0369a1'];
+      tempVehicles.push({
+        id: 'v_' + Date.now(),
+        name: `Semirreboque ${tempVehicles.length + 1}`,
+        plate: '',
+        color: colors[tempVehicles.length % colors.length]
+      });
+      renderVehicleRows();
+    }
+
+    function removeVehicleRow(idx) {
+      if (tempVehicles.length <= 1) {
+        alert('Tem de existir pelo menos uma viatura.');
+        return;
+      }
+      tempVehicles.splice(idx, 1);
+      renderVehicleRows();
+    }
+
+    async function saveVehicles() {
+      const vehicles = tempVehicles.map(v => ({
+        id: v.id,
+        name: (v.name || 'Viatura').trim(),
+        plate: (v.plate || '').trim().toUpperCase(),
+        color: v.color || '#0f4c81'
+      }));
+
+      const ok = await postAction(
+        { action: 'saveVehicles', vehicles },
+        'A guardar viaturas...',
+        'Viaturas guardadas.'
+      );
+      if (ok) closeModal('vehiclesModal');
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove('open');
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    document.querySelectorAll('.modal-backdrop').forEach(el => {
+      el.addEventListener('click', e => {
+        if (e.target === el) el.classList.remove('open');
+      });
+    });
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    }
+
+    fetchData();
+  </script>
+</body>
+</html>

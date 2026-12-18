@@ -263,12 +263,12 @@
       min-height: 92px;
     }
 
-    /* Mesmo dia: limite a cheio nos 4 lados */
+    /* Mesmo dia: preenchimento cinzento mais carregado e limite a cheio nos 4 lados */
     .service-card {
-      background: #ffffff;
-      border-top: 3px solid #cbd5e1;
-      border-right: 3px solid #cbd5e1;
-      border-bottom: 3px solid #cbd5e1;
+      background: #e2e8f0;
+      border-top: 3px solid #94a3b8;
+      border-right: 3px solid #94a3b8;
+      border-bottom: 3px solid #94a3b8;
       border-left: 10px solid var(--primary);
       border-radius: 8px;
       padding: 8px 10px;
@@ -278,9 +278,21 @@
     }
 
     .service-card:hover {
-      background: #f1f5f9;
+      background: #cbd5e1;
       box-shadow: 0 4px 10px rgba(15, 23, 42, 0.12);
       transform: translateY(-1px);
+    }
+
+    /* Multi-dia (só carga ou só descarga): preenchimento cinzento mais claro */
+    .service-card.is-load,
+    .service-card.is-unload {
+      background: #f8fafc;
+      border-color: #cbd5e1;
+    }
+
+    .service-card.is-load:hover,
+    .service-card.is-unload:hover {
+      background: #f1f5f9;
     }
 
     /* Multi-dia — dia de carga: limite inferior tracejado */
@@ -305,7 +317,7 @@
     .seq-badge {
       font-size: 0.7rem;
       font-weight: 700;
-      background: #e2e8f0;
+      background: #ffffff;
       color: #1e293b;
       padding: 2px 6px;
       border-radius: 4px;
@@ -534,7 +546,7 @@
   <header>
     <div class="title-group">
       <h1>🚛 PLANEAMENTO SUBCONTRATADOS</h1>
-      <p>Planeamento semanal </p>
+      <p>Planeamento semanal</p>
     </div>
     <div class="toolbar">
       <button class="btn btn-primary" onclick="openServiceModal()">+ Novo Serviço</button>
